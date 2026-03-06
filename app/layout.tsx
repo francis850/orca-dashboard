@@ -13,8 +13,8 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "OSINT Dashboard | Iran Conflict Monitor",
-  description: "Open-source intelligence dashboard integrating NASA FIRMS, GDELT, strike data, and prediction markets for real-time Iran conflict monitoring.",
+  title: "PNW Orca Watch | Salish Sea Monitoring Dashboard",
+  description: "Real-time monitoring of Southern Resident Killer Whales in the Pacific Northwest. Sightings, hydrophones, salmon runs, vessel traffic, and conservation data.",
 };
 
 export default function RootLayout({

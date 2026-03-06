@@ -6,106 +6,64 @@ interface NewsItem {
   title: string;
   url: string;
   source: string;
-  published: string;
+  date: string;
   category: string;
+  tone: number;
 }
 
-const CATEGORY_COLORS: Record<string, string> = {
-  strike: "bg-red-900/50 text-red-400 border-red-800",
-  diplomatic: "bg-blue-900/50 text-blue-400 border-blue-800",
-  kurdish: "bg-amber-900/50 text-amber-400 border-amber-800",
-  nuclear: "bg-purple-900/50 text-purple-400 border-purple-800",
-  humanitarian: "bg-emerald-900/50 text-emerald-400 border-emerald-800",
-  general: "bg-zinc-800/50 text-zinc-400 border-zinc-700",
+const CAT_COLORS: Record<string, string> = {
+  sighting: "text-purple-400 bg-purple-900/30",
+  conservation: "text-green-400 bg-green-900/30",
+  salmon: "text-orange-400 bg-orange-900/30",
+  policy: "text-blue-400 bg-blue-900/30",
+  research: "text-cyan-400 bg-cyan-900/30",
+  incident: "text-red-400 bg-red-900/30",
+  general: "text-zinc-400 bg-zinc-800/30",
 };
+
+function timeAgo(dateStr: string): string {
+  const diff = Date.now() - new Date(dateStr).getTime();
+  const hrs = Math.floor(diff / 3600000);
+  if (hrs < 1) return "< 1h";
+  if (hrs < 24) return `${hrs}h`;
+  return `${Math.floor(hrs / 24)}d`;
+}
 
 export default function NewsFeed() {
   const [articles, setArticles] = useState<NewsItem[]>([]);
-  const [filter, setFilter] = useState<string>("all");
   const [loading, setLoading] = useState(true);
 
-  const fetchNews = () => {
-    fetch("/api/news")
-      .then((r) => r.json())
-      .then((d) => {
-        setArticles(d.articles || []);
-        setLoading(false);
-      })
-      .catch(() => setLoading(false));
-  };
-
   useEffect(() => {
-    fetchNews();
-    const interval = setInterval(fetchNews, 5 * 60 * 1000); // Refresh every 5 min
-    return () => clearInterval(interval);
+    fetch("/api/news")
+      .then(r => r.json())
+      .then(d => { setArticles(d.articles || []); setLoading(false); })
+      .catch(() => setLoading(false));
   }, []);
 
-  const filtered = filter === "all" ? articles : articles.filter((a) => a.category === filter);
-  const categories = ["all", "strike", "diplomatic", "kurdish", "nuclear", "humanitarian"];
-
-  const timeAgo = (dateStr: string) => {
-    const diff = Date.now() - new Date(dateStr).getTime();
-    const mins = Math.floor(diff / 60000);
-    if (mins < 60) return `${mins}m`;
-    const hours = Math.floor(mins / 60);
-    if (hours < 24) return `${hours}h`;
-    return `${Math.floor(hours / 24)}d`;
-  };
+  if (loading) return <div className="bg-zinc-900 border border-zinc-800 rounded-lg p-3 text-zinc-600 text-xs">Loading news...</div>;
 
   return (
-    <div className="bg-zinc-900 border border-zinc-800 rounded-lg p-4 flex flex-col h-full">
-      <div className="flex justify-between items-center mb-3">
-        <h3 className="text-sm font-semibold text-zinc-400 uppercase tracking-wider">Live Feed</h3>
-        <span className="text-[10px] text-zinc-600">{articles.length} articles | auto-refresh 5m</span>
+    <div className="bg-zinc-900 border border-zinc-800 rounded-lg p-3">
+      <div className="flex justify-between items-center mb-2">
+        <h3 className="text-xs font-semibold text-zinc-400 uppercase tracking-wider">Orca &amp; Salmon News</h3>
+        <span className="text-[8px] text-zinc-600">{articles.length} articles</span>
       </div>
 
-      {/* Category filters */}
-      <div className="flex gap-1 mb-3 flex-wrap">
-        {categories.map((cat) => (
-          <button
-            key={cat}
-            onClick={() => setFilter(cat)}
-            className={`px-2 py-0.5 rounded text-[10px] uppercase tracking-wider border transition-colors ${
-              filter === cat
-                ? "bg-zinc-700 text-white border-zinc-600"
-                : "bg-zinc-900 text-zinc-500 border-zinc-800 hover:border-zinc-700"
-            }`}
-          >
-            {cat}
-          </button>
+      <div className="space-y-1 max-h-48 overflow-y-auto">
+        {articles.length === 0 && <div className="text-[9px] text-zinc-600">No recent articles found</div>}
+        {articles.map((a, i) => (
+          <a key={i} href={a.url} target="_blank" rel="noopener noreferrer" className="block bg-black/30 rounded px-2 py-1 hover:bg-zinc-800/50">
+            <div className="flex items-center gap-1.5">
+              <span className={`text-[6px] px-1 rounded ${CAT_COLORS[a.category] || CAT_COLORS.general}`}>{a.category}</span>
+              <span className="text-[7px] text-zinc-600 ml-auto">{timeAgo(a.date)}</span>
+            </div>
+            <div className="text-[9px] text-zinc-300 line-clamp-2 mt-0.5">{a.title}</div>
+            <div className="text-[7px] text-zinc-600 mt-0.5">{a.source}</div>
+          </a>
         ))}
       </div>
 
-      {/* Articles */}
-      <div className="flex-1 overflow-y-auto space-y-2 min-h-0">
-        {loading ? (
-          <div className="text-zinc-600 text-xs">Loading feeds...</div>
-        ) : filtered.length === 0 ? (
-          <div className="text-zinc-600 text-xs">No articles matching filter</div>
-        ) : (
-          filtered.map((article, i) => (
-            <a
-              key={i}
-              href={article.url}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="block p-2 rounded border border-zinc-800 hover:border-zinc-700 hover:bg-zinc-800/50 transition-colors"
-            >
-              <div className="flex items-start gap-2">
-                <span className={`px-1.5 py-0.5 rounded text-[9px] uppercase tracking-wider border shrink-0 mt-0.5 ${CATEGORY_COLORS[article.category] || CATEGORY_COLORS.general}`}>
-                  {article.category}
-                </span>
-                <div className="min-w-0">
-                  <div className="text-xs text-zinc-200 leading-snug line-clamp-2">{article.title}</div>
-                  <div className="text-[10px] text-zinc-600 mt-0.5">
-                    {article.source} &middot; {timeAgo(article.published)}
-                  </div>
-                </div>
-              </div>
-            </a>
-          ))
-        )}
-      </div>
+      <div className="text-[6px] text-zinc-700 mt-1.5">GDELT | Orca, salmon, conservation, and policy news | 7-day window</div>
     </div>
   );
 }
